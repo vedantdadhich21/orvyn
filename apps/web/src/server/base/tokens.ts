@@ -56,6 +56,15 @@ export const VERIFIED_BASE_TOKENS: readonly VerifiedBaseToken[] = [
     source: 'https://docs.base.org/agents/skills/plugins/aerodrome',
     verifiedAt: '2026-11-28',
   },
+  {
+    symbol: 'VIRTUAL',
+    name: 'Virtuals Protocol',
+    kind: 'erc20',
+    address: '0x0b3e328455c4059EEb9e3f84b5543F74E24e7E1b',
+    decimals: 18,
+    source: 'https://whitepaper.virtuals.io/info-hub/important-links-and-resources/virtuals-protocol-contract-addresses',
+    verifiedAt: '2026-11-28',
+  },
 ] as const;
 
 export function verifiedBaseTokens(): VerifiedBaseToken[] {

@@ -18,4 +18,10 @@ describe('verified Base token metadata', () => {
     expect(usdc?.address).toBe('0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913');
     expect(usdc?.decimals).toBe(6);
   });
+
+  test('includes the verified VIRTUAL contract', () => {
+    const virtual = VERIFIED_BASE_TOKENS.find((token) => token.symbol === 'VIRTUAL');
+    expect(virtual?.address).toBe('0x0b3e328455c4059EEb9e3f84b5543F74E24e7E1b');
+    expect(virtual?.decimals).toBe(18);
+  });
 });
