@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
 
+import {testnetFeaturesEnabled} from '@/lib/product-mode';
 import { readLaunchStrategy } from '@/server/launch/market';
 
 export const size = { width: 1200, height: 630 };
@@ -17,6 +18,7 @@ export const dynamic = 'force-dynamic';
  * uses: name, top three targets and the exact line. No holdings, no prices.
  */
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
+  if (!testnetFeaturesEnabled()) return new Response('Not found', {status: 404});
   const { id } = await params;
 
   let entry = null;

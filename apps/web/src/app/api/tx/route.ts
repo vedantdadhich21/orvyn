@@ -6,6 +6,7 @@ import { isHex } from 'viem';
 import { databaseConfigured } from '@/server/launch/db';
 import { ingestLaunchTransaction } from '@/server/launch/ingest-launch';
 import { ingestTransaction } from '@/server/launch/ingest';
+import { testnetFeaturesEnabled } from '@/lib/product-mode';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,16 +36,15 @@ export async function POST(request: Request) {
   }
 
   try {
-    const [chapter, launch] = await Promise.allSettled([
-      ingestTransaction(txHash as `0x${string}`),
-      ingestLaunchTransaction(txHash as `0x${string}`),
-    ]);
+    type IngestResult = { ok: boolean; written: number; reason?: string };
+    const jobs: Array<Promise<IngestResult>> = [ingestTransaction(txHash as `0x${string}`)];
+    if (testnetFeaturesEnabled()) {
+      jobs.push(ingestLaunchTransaction(txHash as `0x${string}`));
+    }
+    const settled = await Promise.allSettled(jobs);
 
-    const results = [chapter, launch]
-      .filter(
-        (item): item is PromiseFulfilledResult<Awaited<ReturnType<typeof ingestTransaction>>> =>
-          item.status === 'fulfilled',
-      )
+    const results = settled
+      .filter((item): item is PromiseFulfilledResult<IngestResult> => item.status === 'fulfilled')
       .map((item) => item.value);
 
     if (results.length === 0) {
