@@ -30,10 +30,9 @@ import { strategyFromDraft } from '@/lib/orvyn/strategy';
 import { totalWeight } from '@/lib/orvyn/storage';
 import { useDraft } from '@/lib/orvyn/use-draft';
 import { usePublished } from '@/lib/orvyn/use-published';
-import { launchConfig } from '@/lib/orvyn/launch';
 
 /**
- * Publish one strategy to the registry.
+ * Publish one strategy to the Base Mainnet registry.
  *
  * The payload is shown before a wallet is involved, because it is exactly what
  * will be public forever. The transaction is signed by the connected wallet;
@@ -48,7 +47,7 @@ function shortAddress(address: string): string {
   return `${address.slice(0, 6)}…${address.slice(-4)}`;
 }
 
-export function PublishScreen({ mode = 'chapter' }: { mode?: 'chapter' | 'launch' }) {
+export function PublishScreen() {
   const { id } = useParams<{ id: string }>();
   const draft = useDraft(id);
   const published = usePublished(id);
@@ -77,10 +76,10 @@ export function PublishScreen({ mode = 'chapter' }: { mode?: 'chapter' | 'launch
 
   const complete = draft ? totalWeight(draft.weights, draft.tickers) === 100 : false;
   const preview = draft && complete ? strategyFromDraft(draft) : null;
-  const registry = mode === 'launch' ? launchConfig.registryV2 : strategyRegistryAddress;
+  const registry = strategyRegistryAddress;
   const configured = Boolean(registry);
-  const backHref = mode === 'launch' ? '/launch' : `/portfolio/${id}`;
-  const backLabel = mode === 'launch' ? 'Market' : 'Dashboard';
+  const backHref = `/portfolio/${id}`;
+  const backLabel = 'Dashboard';
   const chainId = chain?.id ?? null;
   const blocker = publishBlocker({
     configured,
@@ -179,7 +178,7 @@ export function PublishScreen({ mode = 'chapter' }: { mode?: 'chapter' | 'launch
   };
 
   const stageLabel =
-    stage === 'wallet' ? 'Waiting for the wallet…' : stage === 'confirming' ? 'Confirming on Base Sepolia…' : null;
+    stage === 'wallet' ? 'Waiting for the wallet…' : stage === 'confirming' ? 'Confirming on Base Mainnet…' : null;
 
   return (
     <div className="space-y-8">
@@ -193,12 +192,12 @@ export function PublishScreen({ mode = 'chapter' }: { mode?: 'chapter' | 'launch
 
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <Chip tone="neutral">Onchain record</Chip>
-          <Chip tone="neutral">Base Sepolia</Chip>
-          <SandboxNote>Gas is testnet ETH</SandboxNote>
+          <Chip tone="positive">Base Mainnet</Chip>
+          <SandboxNote>Gas is paid in Base ETH</SandboxNote>
         </div>
 
         <Display as="h1" className="mt-4 text-3xl sm:text-4xl">
-          {mode === 'launch' ? 'Publish to the launch registry' : 'Publish the strategy'}
+          Publish the strategy
         </Display>
         <p className="mt-2 max-w-[58ch] text-[13px] leading-relaxed text-ink-secondary">
           The name, the targets and the rules go to a public registry. Holdings, units, prices and
@@ -424,7 +423,7 @@ export function PublishScreen({ mode = 'chapter' }: { mode?: 'chapter' | 'launch
               <p className="mt-2 max-w-[56ch] text-[12.5px] leading-relaxed text-ink-secondary">
                 {isPrivyConfigured
                   ? 'Publishing needs a wallet. Sign in and the embedded wallet will be used; the key stays with you.'
-                  : 'Wallet sign-in is not configured in this deployment, so publishing is off. The payload above can be published by any wallet on Base Sepolia.'}
+                  : 'Wallet sign-in is not configured in this deployment, so publishing is off. The payload above can be published by any wallet on Base Mainnet.'}
               </p>
               {isPrivyConfigured ? (
                 <Link
@@ -463,14 +462,14 @@ export function PublishScreen({ mode = 'chapter' }: { mode?: 'chapter' | 'launch
                   disabled={busy || blocker !== 'ready'}
                   className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand px-5 text-[12.5px] font-semibold text-[#07130D] transition-colors hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-60">
                   {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
-                  {stageLabel ?? (changedSincePublish ? 'Publish this version' : 'Publish to Base Sepolia')}
+                  {stageLabel ?? (changedSincePublish ? 'Publish this version' : 'Publish to Base Mainnet')}
                 </button>
                 <span className="text-[11px] text-ink-faint">
                   Signed by{' '}
                   <Num className="text-ink-tertiary">
                     {address ? shortAddress(address) : 'your wallet'}
                   </Num>
-                  . Gas is paid in testnet ETH.
+                  . Gas is paid in Base ETH.
                 </span>
               </div>
             </div>
@@ -492,8 +491,8 @@ export function PublishScreen({ mode = 'chapter' }: { mode?: 'chapter' | 'launch
       ) : null}
 
       <SandboxNote className="max-w-[60ch]">
-        A simulated strategy on a testnet registry. No money moves, no custody, no brokerage and
-        nothing here is investment advice.
+        Published to the Base Mainnet strategy registry. No funds move, no custody, no brokerage
+        and nothing here is investment advice.
       </SandboxNote>
     </div>
   );

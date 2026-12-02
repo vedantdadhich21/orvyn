@@ -99,11 +99,11 @@ export function publishErrorMessage(cause: unknown): string {
   if (revert) return revert;
 
   if (/insufficient funds|exceeds the balance|gas required exceeds/i.test(all)) {
-    return 'This wallet has no Base Sepolia ETH for gas. Fund it from a faucet and try again.';
+    return 'This wallet has no Base ETH for gas. Fund it on Base Mainnet and try again.';
   }
 
   if (/chain .*not configured|unsupported chain|does not match the target chain|wrong chain/i.test(all)) {
-    return 'The wallet is on another network. Switch it to Base Sepolia and try again.';
+    return 'The wallet is on another network. Switch it to Base Mainnet and try again.';
   }
 
   const short = chain.map((item) => text(item.shortMessage)).find(Boolean);

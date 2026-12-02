@@ -1,0 +1,12 @@
+{
+  "chainId": 8453,
+  "chain": "Base",
+  "explorer": "https://basescan.org",
+  "address": "0x5c85d471d6e76644bd6e490f595dcace3ae77d55",
+  "transactionHash": "0x675d85c87ae877b82ff8c9461e8dc4adb99ce053cdb8924c5bffd5f1df9ae277",
+  "blockNumber": "65271371",
+  "deployer": "0xFb2454e559aCcF270AD499aD8dbdCB1F2c91fcc2",
+  "compiler": "0.8.24",
+  "optimizerRuns": 200,
+  "deployedAt": "2026-12-02T20:50:50.458Z"
+}

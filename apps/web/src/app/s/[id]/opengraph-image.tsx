@@ -129,7 +129,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
               fontSize: 16,
               color: 'rgba(242,243,245,0.42)',
             }}>
-            <span>Testnet. No real value. Not investment advice.</span>
+            <span>Base Mainnet. Non-custodial. Not investment advice.</span>
             <span>Portfolios, programmed.</span>
           </div>
         </div>

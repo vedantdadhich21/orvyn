@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Briefcase, House, Coins, Plus, type LucideIcon } from 'lucide-react';
+import { Briefcase, House, Plus, type LucideIcon } from 'lucide-react';
 
 import { Chip } from '@/components/primitives';
 import { OrvynMark } from '@/components/brand/mark';
@@ -10,9 +10,8 @@ import { AuthLink } from '@/components/shell/auth-link';
 import { cn } from '@/lib/utils';
 
 /**
- * The primary destinations. Chapter 1 adds Create; the launch adds Market and
- * Portfolio. Secondary pages such as proof and the changelog live inside them
- * and in the footer.
+ * The primary destinations on Base Mainnet. Secondary pages such as proof and
+ * the changelog live in the footer.
  */
 type Destination = {
   href: string;
@@ -20,14 +19,7 @@ type Destination = {
   icon: LucideIcon;
 };
 
-const TESTNET_DESTINATIONS: Destination[] = [
-  { href: '/', label: 'Home', icon: House },
-  { href: '/launch', label: 'Market', icon: Coins },
-  { href: '/launch/portfolio', label: 'Portfolio', icon: Briefcase },
-  { href: '/create', label: 'Create', icon: Plus },
-];
-
-const MAINNET_DESTINATIONS: Destination[] = [
+const DESTINATIONS: Destination[] = [
   { href: '/', label: 'Home', icon: House },
   { href: '/mainnet', label: 'Portfolio', icon: Briefcase },
   { href: '/create', label: 'Create', icon: Plus },
@@ -35,15 +27,6 @@ const MAINNET_DESTINATIONS: Destination[] = [
 
 function isActive(pathname: string, href: string) {
   if (href === '/') return pathname === '/';
-  if (href === '/launch') {
-    return (
-      pathname === '/launch' ||
-      pathname.startsWith('/launch/s/') ||
-      pathname.startsWith('/launch/publish') ||
-      pathname === '/launch/proof'
-    );
-  }
-  if (href === '/launch/portfolio') return pathname === '/launch/portfolio' || pathname === '/mainnet';
   if (href === '/create') {
     return ['/create', '/allocate', '/rules', '/portfolio', '/simulate', '/publish'].some(
       (path) => pathname === path || pathname.startsWith(`${path}/`),
@@ -52,15 +35,8 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function NavRail({
-  onNavigate,
-  mainnet = false,
-}: {
-  onNavigate?: () => void;
-  mainnet?: boolean;
-}) {
+export function NavRail({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const destinations = mainnet ? MAINNET_DESTINATIONS : TESTNET_DESTINATIONS;
 
   return (
     <nav aria-label="Primary" className="flex h-full flex-col gap-1 p-3">
@@ -72,7 +48,7 @@ export function NavRail({
         <span className="text-[13px] font-semibold tracking-[0.16em]">ORVYN</span>
       </Link>
 
-      {destinations.map(({ href, label, icon: Icon }) => {
+      {DESTINATIONS.map(({ href, label, icon: Icon }) => {
         const active = isActive(pathname, href);
         return (
           <Link
@@ -97,11 +73,11 @@ export function NavRail({
       </div>
 
       <div className="mt-auto space-y-2 pt-4">
-        <Chip tone="neutral" className="w-full justify-center">
-          {mainnet ? 'Read only · Base Mainnet' : 'Simulated · Base Sepolia'}
+        <Chip tone="positive" className="w-full justify-center">
+          Base Mainnet · 8453
         </Chip>
         <p className="px-2.5 text-[10.5px] leading-relaxed text-ink-faint">
-          {mainnet ? 'No transaction or signature required.' : 'No money moves in Chapter 1.'}
+          Self-custodial. Strategies publish on Base Mainnet.
         </p>
       </div>
     </nav>

@@ -41,7 +41,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   return {
     title: `${entry.name} · published strategy`,
-    description: `${entry.name}${top ? ` · ${top}` : ''}. Published on the ORVYN testnet registry.`,
+    description: `${entry.name}${top ? ` · ${top}` : ''}. Published on the ORVYN Base Mainnet registry.`,
     openGraph: {
       title: entry.name,
       description: 'A published ORVYN strategy: targets, limits and the exact line.',
@@ -121,7 +121,7 @@ export default async function PublishedStrategyPage({ params }: Props) {
           <Chip tone="neutral">
             <Num>#{entry.id}</Num>
           </Chip>
-          <SandboxNote>Testnet · no real value</SandboxNote>
+          <Chip tone="positive">Base Mainnet</Chip>
         </div>
 
         <Display as="h1" className="mt-4 text-3xl sm:text-4xl">
@@ -217,8 +217,8 @@ export default async function PublishedStrategyPage({ params }: Props) {
           </div>
 
           <SandboxNote className="max-w-[58ch]">
-            Copying creates a local draft with the same targets and rules. Simulated,
-            testnet only. No real value and nothing here is investment advice.
+            Copying creates a local draft with the same targets and rules. Published on Base
+            Mainnet; nothing here is investment advice.
           </SandboxNote>
         </>
       ) : (

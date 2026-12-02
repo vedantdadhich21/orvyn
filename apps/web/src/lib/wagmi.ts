@@ -9,8 +9,6 @@ export const wagmiConfig = createConfig({
     chains: supportedChains,
     transports: {
         [supportedChains[0].id]: http(),
-        [supportedChains[1].id]: http(),
-        [supportedChains[2].id]: http(),
     },
     ...(dataSuffix ? {dataSuffix} : {}),
 });

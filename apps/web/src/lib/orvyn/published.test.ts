@@ -17,7 +17,7 @@ function record(draftId: string, id = '0'): PublishedStrategy {
   return {
     version: 1,
     draftId,
-    chainId: 84532,
+    chainId: 8453,
     registry: REGISTRY,
     strategyId: id,
     txHash: HASH,

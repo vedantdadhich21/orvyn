@@ -1,5 +1,5 @@
 /**
- * Read published strategies from Base Sepolia.
+ * Read published strategies from Base Mainnet.
  *
  * This runs on the server only. The public registry address and a read RPC are
  * enough; no key, no signer and no write path live here. The gallery, the
@@ -7,13 +7,13 @@
  * talk to an RPC directly.
  */
 import { createPublicClient, http, type Address } from 'viem';
-import { baseSepolia } from 'viem/chains';
+import { base } from 'viem/chains';
 
+import { mainnetReadClient } from '@/server/base/rpc';
 import type { RegistryEntry } from './registry';
 import { parseStrategyPayload } from './strategy';
 import { STRATEGY_REGISTRY_ABI } from './strategy-registry';
 
-const DEFAULT_RPC = 'https://sepolia.base.org';
 const DEFAULT_LIMIT = 24;
 const MAX_LIMIT = 50;
 
@@ -31,12 +31,15 @@ export type ReadStrategiesOptions = {
 };
 
 function registryClient(rpcUrl?: string) {
-  return createPublicClient({
-    chain: baseSepolia,
-    transport: http(rpcUrl ?? process.env.BASE_SEPOLIA_RPC_URL ?? DEFAULT_RPC, {
-      timeout: 8_000,
-    }),
-  });
+  if (rpcUrl) {
+    return createPublicClient({
+      chain: base,
+      transport: http(rpcUrl, {
+        timeout: 8_000,
+      }),
+    });
+  }
+  return mainnetReadClient();
 }
 
 function toEntry(id: bigint, record: RegistryRecord): RegistryEntry {

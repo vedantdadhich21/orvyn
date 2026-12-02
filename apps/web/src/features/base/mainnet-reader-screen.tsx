@@ -1,7 +1,8 @@
 'use client';
 
-import {useState} from 'react';
+import {useCallback, useEffect, useState} from 'react';
 import {isAddress} from 'viem';
+import {useConnection} from 'wagmi';
 
 import {Chip, Display, Num, Panel, SandboxNote, SectionLabel} from '@/components/primitives';
 import type {MainnetBalances} from '@/server/base/balances';
@@ -12,22 +13,31 @@ const compactUnits = (units: string) => {
   return units.replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1');
 };
 
-export function MainnetReaderScreen({enabled}: {enabled: boolean}) {
-  const [address, setAddress] = useState('');
+export function MainnetReaderScreen({
+  enabled,
+  initialAddress = '',
+}: {
+  enabled: boolean;
+  initialAddress?: string;
+}) {
+  const {address: connectedAddress} = useConnection();
+  const hasInitial = enabled && Boolean(initialAddress) && isAddress(initialAddress);
+  const [address, setAddress] = useState(initialAddress);
   const [data, setData] = useState<MainnetBalances | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(hasInitial);
   const [error, setError] = useState<string | null>(null);
 
-  const read = async () => {
+  const read = useCallback(async (target: string) => {
+    const trimmed = target.trim();
     setError(null);
     setData(null);
-    if (!isAddress(address)) {
+    if (!isAddress(trimmed)) {
       setError('Enter a valid EVM address.');
       return;
     }
     setLoading(true);
     try {
-      const response = await fetch(`/api/base/balances?address=${encodeURIComponent(address)}`, {
+      const response = await fetch(`/api/base/balances?address=${encodeURIComponent(trimmed)}`, {
         cache: 'no-store',
       });
       const body = (await response.json()) as MainnetBalances & {error?: string};
@@ -38,6 +48,37 @@ export function MainnetReaderScreen({enabled}: {enabled: boolean}) {
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    if (!hasInitial) return;
+    const controller = new AbortController();
+    const load = async () => {
+      try {
+        const response = await fetch(
+          `/api/base/balances?address=${encodeURIComponent(initialAddress)}`,
+          {cache: 'no-store', signal: controller.signal},
+        );
+        const body = (await response.json()) as MainnetBalances & {error?: string};
+        if (controller.signal.aborted) return;
+        if (!response.ok) throw new Error(body.error ?? 'Mainnet read failed.');
+        setData(body);
+        setError(null);
+      } catch (cause) {
+        if (controller.signal.aborted) return;
+        setError(cause instanceof Error ? cause.message : 'Mainnet read failed.');
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    };
+    void load();
+    return () => controller.abort();
+  }, [hasInitial, initialAddress]);
+
+  const useConnected = () => {
+    if (!connectedAddress) return;
+    setAddress(connectedAddress);
+    void read(connectedAddress);
   };
 
   return (
@@ -61,14 +102,30 @@ export function MainnetReaderScreen({enabled}: {enabled: boolean}) {
         <Panel className="p-6">
           <Chip tone="amber">Reads disabled</Chip>
           <p className="mt-3 max-w-[52ch] text-[12.5px] leading-relaxed text-ink-secondary">
-            Mainnet reads are off for this deployment. Enable <Num>MAINNET_READS_ENABLED</Num> on
-            the server to turn this reader on. Mainnet writes remain unavailable.
+            Mainnet reads are currently turned off for this deployment. Unset{' '}
+            <Num>MAINNET_READS_ENABLED=false</Num> on the server to re-enable this reader.
           </p>
         </Panel>
       ) : (
         <Panel className="p-5 sm:p-6">
-          <SectionLabel as="h2">Wallet address</SectionLabel>
-          <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <SectionLabel as="h2">Wallet address</SectionLabel>
+            {connectedAddress ? (
+              <button
+                type="button"
+                onClick={useConnected}
+                disabled={loading}
+                className="text-[11px] font-semibold text-brand-soft transition-colors hover:text-brand disabled:opacity-50">
+                Use connected wallet ({shortAddress(connectedAddress)})
+              </button>
+            ) : null}
+          </div>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void read(address);
+            }}
+            className="mt-3 flex flex-col gap-3 sm:flex-row">
             <input
               value={address}
               onChange={(event) => setAddress(event.target.value)}
@@ -78,13 +135,12 @@ export function MainnetReaderScreen({enabled}: {enabled: boolean}) {
               className="h-11 min-w-0 flex-1 rounded-lg border border-stroke-raised bg-surface-sunken px-3 font-mono text-[13px] text-ink-primary outline-none placeholder:text-ink-faint focus:border-brand/60"
             />
             <button
-              type="button"
-              onClick={() => void read()}
+              type="submit"
               disabled={loading}
               className="h-11 rounded-lg bg-brand px-5 text-[12.5px] font-semibold text-[#07130D] transition-colors hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-50">
               {loading ? 'Reading…' : 'Read balances'}
             </button>
-          </div>
+          </form>
           <p className="mt-2 text-[10.5px] leading-relaxed text-ink-faint">
             Wallet connection is optional. Reads use the server RPC pool and do not consume gas.
           </p>

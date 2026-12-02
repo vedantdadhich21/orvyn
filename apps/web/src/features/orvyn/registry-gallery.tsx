@@ -120,8 +120,8 @@ export function RegistryGallery() {
             {error
               ? 'Unavailable'
               : configured && state === 'ready'
-                ? `${entries.length} on Base Sepolia`
-                : 'Base Sepolia'}
+                ? `${entries.length} on Base Mainnet`
+                : 'Base Mainnet'}
           </span>
           {configured ? (
             <button

@@ -6,19 +6,19 @@
  * because a malformed address should turn the publish button off with a clear
  * reason rather than fail halfway through a transaction.
  *
- * Chapter 1 has exactly one registry chain. Publishing elsewhere would put a
+ * ORVYN targets Base Mainnet (chain ID 8453). Publishing elsewhere would put a
  * strategy somewhere this app cannot link to, so the chain is a constant, not
  * a user choice.
  */
 import { isAddress, type Address } from 'viem';
-import { baseSepolia } from 'viem/chains';
+import { base } from 'viem/chains';
 
 import type { ParsedStrategy } from './strategy';
 
-export const REGISTRY_CHAIN = baseSepolia;
-export const REGISTRY_CHAIN_ID = baseSepolia.id;
+export const REGISTRY_CHAIN = base;
+export const REGISTRY_CHAIN_ID = base.id;
 
-const EXPLORER_URL = REGISTRY_CHAIN.blockExplorers?.default.url ?? 'https://sepolia.basescan.org';
+const EXPLORER_URL = REGISTRY_CHAIN.blockExplorers?.default.url ?? 'https://basescan.org';
 
 /** A trimmed, checksum-safe address, or null. Never throws. */
 export function parseRegistryAddress(value: string | undefined | null): Address | null {
@@ -28,16 +28,15 @@ export function parseRegistryAddress(value: string | undefined | null): Address 
   return isAddress(trimmed) ? trimmed : null;
 }
 
-const CURRENT_BASE_SEPOLIA_REGISTRY = '0xa434adf3a61c52c734bf39e7ab30086e32737293';
+const CURRENT_BASE_MAINNET_REGISTRY = '0x5c85d471d6e76644bd6e490f595dcace3ae77d55';
 
 /**
- * The public launch deployment is the default so a fresh clone, a preview and
- * the live site all read the same registry without configuration. Set
- * NEXT_PUBLIC_STRATEGY_REGISTRY to override it after a new deployment; the
- * value is a public address, not a secret.
+ * The live Base Mainnet StrategyRegistry deployment is the default so a fresh
+ * clone, preview, and production site all read the same registry without extra
+ * config. Set NEXT_PUBLIC_STRATEGY_REGISTRY to override it after a new deploy.
  */
 export const strategyRegistryAddress = parseRegistryAddress(
-  process.env.NEXT_PUBLIC_STRATEGY_REGISTRY || CURRENT_BASE_SEPOLIA_REGISTRY,
+  process.env.NEXT_PUBLIC_STRATEGY_REGISTRY || CURRENT_BASE_MAINNET_REGISTRY,
 );
 
 export const isRegistryConfigured = strategyRegistryAddress !== null;

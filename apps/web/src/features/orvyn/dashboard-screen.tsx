@@ -19,7 +19,6 @@ import { appliedFor } from '@/lib/orvyn/applied';
 import { readBook } from '@/lib/orvyn/book';
 import { percentOfBook, pointsFromFraction } from '@/lib/orvyn/format';
 import { CASH_TICKER, STOCKS, formatPrice } from '@/lib/orvyn/stocks';
-import { testnetFeaturesEnabled } from '@/lib/product-mode';
 import { fromPercent, rebalanceReasons, type RebalanceReport, type Rules } from '@/lib/orvyn/rules';
 import { scenarioById, SCENARIOS, STARTING_NOTIONAL_USD } from '@/lib/orvyn/sim';
 import { totalWeight } from '@/lib/orvyn/storage';
@@ -48,7 +47,6 @@ const DONUT_GAP = 3;
 
 export function DashboardScreen() {
   const { id } = useParams<{ id: string }>();
-  const testnet = testnetFeaturesEnabled();
   const draft = useDraft(id);
   const { prices, notice, retry } = usePrices();
   const applied = useApplied(id);
@@ -140,14 +138,6 @@ export function DashboardScreen() {
               Publish the strategy
               <ArrowRight className="size-3" aria-hidden />
             </Link>
-            {testnet ? (
-              <Link
-                href={`/launch/publish/${id}`}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-stroke-raised px-3.5 py-2 text-[11.5px] font-semibold text-ink-secondary transition-colors hover:border-brand/40 hover:text-ink-primary">
-                Publish to launch
-                <ArrowRight className="size-3" aria-hidden />
-              </Link>
-            ) : null}
             <span className="text-[10.5px] text-ink-faint">A dry run. Nothing is sent.</span>
           </div>
         ) : null}

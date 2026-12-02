@@ -1,31 +1,46 @@
-import { STOCKS } from '@/lib/orvyn/stocks';
+import 'server-only';
+
+import { CASH_TICKER, STOCKS } from '@/lib/orvyn/stocks';
+import { listTokenizedStocks, tokenizedStockForTicker } from '@/server/base/tokenized-stocks';
 
 /**
- * One place where prices come from, so real data can be swapped in later.
+ * One place where prices come from.
  *
- * Chapter 1 serves the demo reference values from the local universe. When a
- * real source fits, BASE_STOCKS_API_URL points at it and the response is
- * adapted here, so every consumer keeps the same shape: ticker -> price.
+ * Reads live Base Mainnet Coinbase tokenized stock NAV prices first (or an
+ * explicit BASE_STOCKS_API_URL override), and falls back cleanly per ticker to
+ * reference values if an upstream feed is temporarily unavailable.
  */
 
-const DEMO_PRICES: Record<string, number> = Object.fromEntries(
+const REFERENCE_PRICES: Record<string, number> = Object.fromEntries(
   STOCKS.map((stock) => [stock.ticker, stock.priceUsd]),
 );
 
 export async function GET() {
-  const url = process.env.BASE_STOCKS_API_URL; // set only if the real API fits
+  const url = process.env.BASE_STOCKS_API_URL;
   if (url) {
     try {
       const response = await fetch(url, { next: { revalidate: 60 } });
       if (response.ok) {
-        // Adapt the real response to ticker -> price before returning it.
         return Response.json(await response.json());
       }
     } catch {
-      // A failing upstream must not leave the builder without prices. The
-      // demo values below are the fallback, and they are labelled simulated
-      // everywhere they are shown.
+      // Fall through to Base Mainnet Coinbase tokenized stock NAV prices.
     }
   }
-  return Response.json(DEMO_PRICES);
+
+  const prices: Record<string, number> = { ...REFERENCE_PRICES };
+  try {
+    const tokens = await listTokenizedStocks();
+    for (const stock of STOCKS) {
+      if (stock.ticker === CASH_TICKER) continue;
+      const match = tokenizedStockForTicker(tokens, stock.ticker);
+      if (match && match.navPrice !== null && Number.isFinite(match.navPrice) && match.navPrice > 0) {
+        prices[stock.ticker] = match.navPrice;
+      }
+    }
+  } catch {
+    // Keep reference values when Coinbase metadata is temporarily unavailable.
+  }
+
+  return Response.json(prices);
 }

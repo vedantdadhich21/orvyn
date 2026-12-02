@@ -1,5 +1,5 @@
 /**
- * Send one Base Sepolia attribution proof transaction.
+ * Send one Base Mainnet attribution proof transaction.
  *
  * Dry run by default:
  *
@@ -9,8 +9,8 @@
  *
  *   BUILDER_CODE=bc_... bun run attribution:proof -- --send
  *
- * The key is read from PROOF_PRIVATE_KEY, ~/.orvyn-proof-key, or the existing
- * testnet deployer key. It is never printed.
+ * The key is read from PROOF_PRIVATE_KEY, ~/.orvyn-proof-key, or
+ * ~/.orvyn-deployer-key. It is never printed.
  */
 import {existsSync, readFileSync} from 'node:fs';
 
@@ -23,13 +23,13 @@ import {
   isHex,
 } from 'viem';
 import {privateKeyToAccount} from 'viem/accounts';
-import {baseSepolia} from 'viem/chains';
+import {base} from 'viem/chains';
 
 import {parseBuilderCode} from '../src/lib/base/attribution';
 import {ATTRIBUTION_MARKER, buildProofData, verifyProofData} from '../src/lib/base/proof';
 
-const RPC_URL = process.env.BASE_SEPOLIA_RPC_URL ?? 'https://sepolia.base.org';
-const EXPLORER = baseSepolia.blockExplorers.default.url;
+const RPC_URL = process.env.BASE_MAINNET_RPC_URL ?? process.env.BASE_RPC_URL ?? 'https://mainnet.base.org';
+const EXPLORER = base.blockExplorers.default.url;
 const SEND = process.argv.includes('--send');
 
 function fail(message: string): never {
@@ -63,8 +63,8 @@ async function main() {
 
   const {key, source} = readKey();
   const account = privateKeyToAccount(key);
-  const publicClient = createPublicClient({chain: baseSepolia, transport: http(RPC_URL)});
-  const wallet = createWalletClient({account, chain: baseSepolia, transport: http(RPC_URL)});
+  const publicClient = createPublicClient({chain: base, transport: http(RPC_URL)});
+  const wallet = createWalletClient({account, chain: base, transport: http(RPC_URL)});
 
   const commit = process.env.GIT_COMMIT ?? 'local';
   const proof = `ORVYN_APP_PROOF_V1|${commit}|${new Date().toISOString()}`;
@@ -83,7 +83,7 @@ async function main() {
   });
   const estimatedCost = gas * gasPrice;
 
-  console.log(`Network     ${baseSepolia.name} (${baseSepolia.id})`);
+  console.log(`Network     ${base.name} (${base.id})`);
   console.log(`Sender      ${account.address}`);
   console.log(`Key source  ${source}`);
   console.log(`Balance     ${formatEther(balance)} ETH`);
@@ -101,11 +101,11 @@ async function main() {
     return;
   }
 
-  if (balance < estimatedCost) fail('The sender does not have enough Base Sepolia ETH.');
+  if (balance < estimatedCost) fail('The sender does not have enough Base Mainnet ETH.');
 
   const hash = await wallet.sendTransaction({
     account,
-    chain: baseSepolia,
+    chain: base,
     to: account.address,
     value: BigInt(0),
     data,
@@ -113,8 +113,8 @@ async function main() {
   const receipt = await publicClient.waitForTransactionReceipt({hash});
 
   const evidence = {
-    network: baseSepolia.name,
-    chainId: baseSepolia.id,
+    network: base.name,
+    chainId: base.id,
     sender: account.address,
     builderCode,
     proof,

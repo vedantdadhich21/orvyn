@@ -1,50 +1,37 @@
 'use client';
 
-import { formatUsd } from '@tradetoken/domain';
-import { approvalThresholdUsd, wallet } from '@tradetoken/domain/fixtures';
 import { usePrivy } from '@privy-io/react-auth';
-import { Check, Copy, LogOut } from 'lucide-react';
+import { ArrowRight, Check, Copy, ExternalLink, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
+import { useConnection, useDisconnect, useSwitchChain } from 'wagmi';
 
 import { Chip, Display, Num, Panel, SandboxNote, SectionLabel } from '@/components/primitives';
 import { ScreenField } from '@/components/screen-field';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
+import { defaultChain } from '@/lib/chains';
+import { explorerAddressUrl } from '@/lib/orvyn/registry';
 import { isPrivyConfigured } from '@/lib/privy';
 import { useSession } from '@/lib/session';
-import { useChains, useConnection, useDisconnect, useSwitchChain } from 'wagmi';
-
-import {
-  defaultChain
-} from '@/lib/chains';
 
 export function WalletScreen() {
   const [copied, setCopied] = useState(false);
-  const [passkey, setPasskey] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
-  const [sandboxChainId, setSandboxChainId] = useState<number>(defaultChain.id);
 
-  const { authenticated } = usePrivy();
-  const { address: liveAddress, isConnected, chain } = useConnection();
-  const chains = useChains();
-  const { mutate: switchChain } = useSwitchChain();
+  const { address, isConnected, chain } = useConnection();
+  const { mutate: switchChain, isPending: switching } = useSwitchChain();
 
-  const isWalletActive = isConnected && Boolean(liveAddress) && (!isPrivyConfigured || authenticated);
-  const activeAddress = isWalletActive ? liveAddress! : wallet.address;
-  const shortAddress = `${activeAddress.slice(0, 6)}...${activeAddress.slice(-4)}`;
-  const currentChainId = isConnected && chain?.id ? chain.id : sandboxChainId;
-  const currentChain = chains.find((c) => c.id === currentChainId) ?? defaultChain;
-  const activeChainName = currentChain.name;
+  const onBaseMainnet = !isConnected || chain?.id === defaultChain.id;
+  const shortAddress = address ? `${address.slice(0, 6)}…${address.slice(-4)}` : 'No wallet connected';
 
   const copyAddress = async () => {
+    if (!address) return;
     try {
-      await navigator.clipboard.writeText(activeAddress);
+      await navigator.clipboard.writeText(address);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      setNotice('Your browser blocked clipboard access. The address is shown in full below.');
+      setNotice('Your browser blocked clipboard access. Copy the address shown above directly.');
     }
   };
 
@@ -53,11 +40,16 @@ export function WalletScreen() {
       <ScreenField ramp="wallet" intensity={0.7} />
 
       <header>
-        <Display as="h1" className="text-3xl">
-          Wallet &amp; security
+        <div className="flex flex-wrap items-center gap-2">
+          <Chip tone="positive">Base Mainnet · {defaultChain.id}</Chip>
+          <Chip tone="neutral">Self-custodial</Chip>
+        </div>
+        <Display as="h1" className="mt-4 text-3xl">
+          Wallet &amp; account
         </Display>
-        <p className="mt-1.5 text-[12.5px] text-ink-tertiary">
-          Self-custodial by construction. Nobody here can move your funds.
+        <p className="mt-1.5 max-w-[54ch] text-[12.5px] leading-relaxed text-ink-tertiary">
+          Self-custodial by construction. ORVYN never holds your private key and never moves your
+          funds.
         </p>
       </header>
 
@@ -67,166 +59,109 @@ export function WalletScreen() {
             <Display className="text-2xl text-white">{shortAddress}</Display>
             {isPrivyConfigured ? (
               <PrivyWalletSubtitle
-                fallback={`${activeChainName} · embedded wallet`}
-                chainName={activeChainName}
+                fallback={isConnected ? `${chain?.name ?? defaultChain.name} · connected wallet` : 'Sign in to connect a Base Mainnet wallet'}
+                chainName={chain?.name ?? defaultChain.name}
               />
             ) : (
-              <p className="mt-1 text-[12px] text-white/70">{activeChainName} · embedded wallet</p>
+              <p className="mt-1 text-[12px] text-white/70">
+                {isConnected ? `${chain?.name ?? defaultChain.name} · connected wallet` : 'Wallet sign-in is not configured in this build'}
+              </p>
             )}
           </div>
           <span className="rounded-pill border border-white/25 bg-white/10 px-2.5 py-1 text-[10.5px] font-semibold text-white">
-            Self-custody
+            {onBaseMainnet ? 'Base Mainnet' : (chain?.name ?? 'Wrong network')}
           </span>
         </div>
 
-        <Num className="mt-5 block break-all text-[11px] text-white/60">{activeAddress}</Num>
-        <div className='mt-4 flex flex-wrap gap-2'>
-          {chains.map((c) => {
-            const isCurrent = c.id === currentChainId;
-            return (
-
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => {
-                  if (isConnected) {
-                    switchChain({ chainId: c.id });
-                  }
-                  else {
-                    setSandboxChainId(c.id);
-                  }
-                }}
-                className={`rounded-full px-3 py-1 text-[11px] font-medium transition-all ${isCurrent
-                  ? 'bg-white text-black font-semibold shadow-sm'
-                  : 'border border-white/20 bg-white/10 text-white/80 hover:bg-white/20'
-                  }`}
-              >{c.name}</button>
-            )
-          })}
-
-        </div>
+        {address ? (
+          <Num className="mt-5 block break-all text-[11px] text-white/65">{address}</Num>
+        ) : null}
 
         <div className="mt-5 flex flex-wrap gap-2.5">
-          <Button variant="secondary" onClick={copyAddress}>
-            {copied ? (
-              <>
-                <Check className="size-3.5" aria-hidden /> Copied
-              </>
-            ) : (
-              <>
-                <Copy className="size-3.5" aria-hidden /> Copy address
-              </>
-            )}
-          </Button>
-          <Button asChild variant="secondary">
-            <Link href="/funding">Add funds</Link>
-          </Button>
+          {address ? (
+            <>
+              <Button variant="secondary" onClick={copyAddress}>
+                {copied ? (
+                  <>
+                    <Check className="size-3.5" aria-hidden /> Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="size-3.5" aria-hidden /> Copy address
+                  </>
+                )}
+              </Button>
+              <Button asChild variant="secondary">
+                <Link href={`/mainnet?address=${encodeURIComponent(address)}`}>
+                  Read Base balances
+                  <ArrowRight className="size-3.5" aria-hidden />
+                </Link>
+              </Button>
+              <Button asChild variant="secondary">
+                <a href={explorerAddressUrl(address)} target="_blank" rel="noreferrer">
+                  BaseScan
+                  <ExternalLink className="size-3.5" aria-hidden />
+                </a>
+              </Button>
+            </>
+          ) : null}
+
+          {isConnected && !onBaseMainnet ? (
+            <Button
+              variant="secondary"
+              disabled={switching}
+              onClick={() => switchChain({ chainId: defaultChain.id })}>
+              {switching ? 'Switching…' : 'Switch to Base Mainnet'}
+            </Button>
+          ) : null}
+
           {isPrivyConfigured ? <PrivyCardAuthButton /> : null}
         </div>
       </div>
 
+      {notice ? (
+        <div
+          role="status"
+          className="flex items-start gap-3 rounded-lg border border-stroke-hairline bg-fill-subtle p-4">
+          <p className="flex-1 text-[12.5px] leading-relaxed text-ink-secondary">{notice}</p>
+          <Button variant="ghost" size="sm" onClick={() => setNotice(null)}>
+            Dismiss
+          </Button>
+        </div>
+      ) : null}
+
       <section>
-        <SectionLabel>Recovery</SectionLabel>
+        <SectionLabel>Network &amp; custody</SectionLabel>
         <Panel className="mt-3">
           <ul className="divide-y divide-stroke-hairline">
             <SettingRow
-              title="Recovery password"
-              meta="Set 4 Sep · re-enter on a new device"
-              trailing={<Chip tone="positive">On</Chip>}
+              title="Target network"
+              meta="All onchain strategy publications and balance reads target Base Mainnet."
+              trailing={<Chip tone="positive">Base · 8453</Chip>}
             />
             <SettingRow
-              title="Cloud backup share"
-              meta="Recommended second method"
-              trailing={
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() =>
-                    setNotice(
-                      'Backup enrolment requires an authenticated Privy session. Sign in to exercise the real path.',
-                    )
-                  }>
-                  Add
-                </Button>
-              }
+              title="Key custody"
+              meta="Embedded wallets are created and secured by Privy; keys are exportable at any time."
+              trailing={<Chip tone="neutral">Self-custody</Chip>}
             />
             <SettingRow
-              title="Export private key"
-              meta="Always available — this wallet is yours to take"
+              title="Onchain portfolio reader"
+              meta="Inspect native ETH, verified Base tokens, and Coinbase tokenized stocks without signing."
               trailing={
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() =>
-                    setNotice(
-                      'Export is handled entirely by Privy in an isolated iframe. This app never sees the key, and there is no key to export in sandbox mode.',
-                    )
-                  }>
-                  Export
+                <Button asChild variant="ghost" size="sm">
+                  <Link href={address ? `/mainnet?address=${encodeURIComponent(address)}` : '/mainnet'}>
+                    Open
+                  </Link>
                 </Button>
               }
             />
           </ul>
         </Panel>
-        {notice ? (
-          <div
-            role="status"
-            className="mt-3 flex items-start gap-3 rounded-lg border border-stroke-hairline bg-fill-subtle p-4">
-            <p className="flex-1 text-[12.5px] leading-relaxed text-ink-secondary">{notice}</p>
-            <Button variant="ghost" size="sm" onClick={() => setNotice(null)}>
-              Dismiss
-            </Button>
-          </div>
-        ) : null}
       </section>
-
-      <section>
-        <SectionLabel>Approvals</SectionLabel>
-        <Panel className="mt-3 p-5">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <Label htmlFor="passkey" className="text-[15px] font-semibold">
-                Passkey check above {formatUsd(approvalThresholdUsd)}
-              </Label>
-              <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-secondary">
-                Re-authenticate before a strategy above this threshold opens or closes. Individual
-                fills never interrupt you — that is the point of a scoped session.
-              </p>
-            </div>
-            <Switch
-              id="passkey"
-              checked={passkey}
-              onCheckedChange={setPasskey}
-              aria-label="Passkey approval threshold"
-            />
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2 border-t border-stroke-hairline pt-4">
-            <Chip tone={passkey ? 'cobalt' : 'neutral'}>
-              Opens above {formatUsd(approvalThresholdUsd)}
-            </Chip>
-            <Chip tone={passkey ? 'cobalt' : 'neutral'}>Closes above {formatUsd(approvalThresholdUsd)}</Chip>
-            <Chip>Fills never prompt</Chip>
-          </div>
-        </Panel>
-      </section>
-
-      <div className="flex flex-wrap gap-2.5">
-        <Button asChild variant="outline">
-          <Link href="/automation">Scoped automation</Link>
-        </Button>
-        {isPrivyConfigured ? (
-          <PrivyFooterAuthButton />
-        ) : (
-          <Button asChild variant="ghost">
-            <Link href="/sign-in">Sign in with Privy</Link>
-          </Button>
-        )}
-      </div>
 
       <SandboxNote>
-        The address above is a fixture. In production it is a Privy embedded wallet created on
-        first login, with the key material held in the user&apos;s own custody and exportable at
-        any time.
+        Base Mainnet (chain 8453). Publishing a strategy requires a small amount of Base ETH for
+        gas. Reading balances at /mainnet is always free and requires no signature.
       </SandboxNote>
     </div>
   );
@@ -282,43 +217,6 @@ function PrivyCardAuthButton() {
 
   return (
     <Button asChild variant="secondary">
-      <Link href="/sign-in">Sign in with Privy</Link>
-    </Button>
-  );
-}
-
-function PrivyFooterAuthButton() {
-  const { ready, authenticated, logout } = usePrivy();
-  const { disconnect } = useDisconnect();
-  const { leaveSandbox } = useSession();
-  const [busy, setBusy] = useState(false);
-
-  if (!ready) return null;
-
-  if (authenticated) {
-    return (
-      <Button
-        variant="ghost"
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true);
-          try {
-            await logout();
-            disconnect();
-            leaveSandbox();
-          } finally {
-            setBusy(false);
-          }
-        }}
-        className="text-ink-secondary hover:text-ink-primary">
-        <LogOut className="size-3.5" aria-hidden />
-        {busy ? 'Signing out…' : 'Sign out of Privy'}
-      </Button>
-    );
-  }
-
-  return (
-    <Button asChild variant="ghost">
       <Link href="/sign-in">Sign in with Privy</Link>
     </Button>
   );

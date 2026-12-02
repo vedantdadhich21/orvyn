@@ -1,14 +1,14 @@
 /**
- * Copy every StrategyPublished event into Postgres.
+ * Copy every Base Mainnet StrategyPublished event into Postgres.
  *
- * Run from apps/web with the launch DATABASE_URL in .env.local:
+ * Run from apps/web with DATABASE_URL and deployments/base-mainnet.json in place:
  *
  *   bun run scripts/backfill-registry.ts
  *
  * Idempotent: a second run writes zero new strategies. The public RPC limits
  * eth_getLogs to 200 blocks, so the scan is chunked.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 import { createPublicClient, http, parseAbiItem } from 'viem';
 
@@ -18,16 +18,23 @@ import { recordStrategy } from '../src/server/launch/ingest';
 
 type Deployment = { address: string; blockNumber: string };
 
-const deployment = JSON.parse(
-  readFileSync(new URL('../deployments/base-sepolia.json', import.meta.url), 'utf8'),
-) as Deployment;
+const deploymentUrl = new URL('../deployments/base-mainnet.json', import.meta.url);
+if (!existsSync(deploymentUrl)) {
+  throw new Error(
+    'deployments/base-mainnet.json not found. Deploy StrategyRegistry on Base Mainnet first (`bun run contracts:deploy`).',
+  );
+}
+
+const deployment = JSON.parse(readFileSync(deploymentUrl, 'utf8')) as Deployment;
 
 if (!databaseConfigured()) throw new Error('DATABASE_URL is not configured.');
-if (!strategyRegistryAddress) throw new Error('The registry address is not configured.');
+if (!strategyRegistryAddress) throw new Error('NEXT_PUBLIC_STRATEGY_REGISTRY is not configured.');
+
+const rpcUrl = process.env.BASE_MAINNET_RPC_URL ?? process.env.BASE_RPC_URL ?? 'https://mainnet.base.org';
 
 const client = createPublicClient({
   chain: REGISTRY_CHAIN,
-  transport: http(process.env.BASE_SEPOLIA_RPC_URL ?? 'https://sepolia.base.org', {
+  transport: http(rpcUrl, {
     timeout: 8_000,
   }),
 });

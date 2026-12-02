@@ -1,31 +1,26 @@
-# Testnet MVP contracts
+# Base Mainnet Contracts
 
-These are the launch contracts for the 48-hour testnet MVP. They are not the
-audited Chapter 1 registry and they are not financial infrastructure. Testnet
-only, no real money, no custody.
+`StrategyRegistry.sol` is an immutable, ownerless registry deployed to **Base Mainnet (chain ID 8453)**.
 
 | Contract | Job |
 | --- | --- |
-| `TestUSD.sol` | tUSDC with six decimals and a 1,000 tUSDC daily faucet. No owner. |
-| `TestStock.sol` | Seven stock tokens. The exchange is the only minter and burner. |
-| `PriceOracle.sol` | Demo USD prices with eight decimals, in the Chainlink shape. Owner is the launch updater. |
-| `OrvynExchange.sol` | tUSDC in, stock minted; stock burned, tUSDC out. No owner, no fees. |
-| `StrategyRegistryV2.sol` | Publish plus follow and unfollow. No owner. |
+| `StrategyRegistry.sol` | Stores published strategy names, limits, and target weights (`publish`, `count`, `get`, `idsOf`). No owner, no admin, no upgrade path, and no custody of funds. |
 
-## Build and deploy
+## Build and deploy to Base Mainnet
 
 ```bash
 cd apps/web
-forge build
-bun run launch:deploy
+bun run contracts:build
+
+# Dry run (validates key, balance, and gas estimate on Base Mainnet)
+DEPLOYER_PRIVATE_KEY=0x... bun run contracts:deploy -- --dry-run
+
+# Live deployment to Base Mainnet (writes deployments/base-mainnet.json)
+DEPLOYER_PRIVATE_KEY=0x... bun run contracts:deploy
 ```
 
-The deploy script writes `deployments/base-sepolia-launch.json` and prints every
-address. The UI reads that record through generated artifacts.
+Set `NEXT_PUBLIC_STRATEGY_REGISTRY=<deployed-address>` in `apps/web/.env.local` and your host environment to enable publishing in the web app.
 
-## Limits
+## Verification on BaseScan
 
-- The oracle is a demo feed, not Chainlink. Replacing it is a week two task.
-- The exchange pool is only the tUSDC buyers have paid in.
-- Follows are public signals, not positions.
-- No contract has an owner function that can move user funds.
+Verify on [BaseScan](https://basescan.org) using Solidity single file, compiler `0.8.24`, optimizer `200` runs, EVM version `cancun`.

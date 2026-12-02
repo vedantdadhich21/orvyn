@@ -34,8 +34,8 @@ export function SignInScreen() {
           Portfolios, programmed.
         </Display>
         <p className="mt-3 text-[13px] leading-relaxed text-ink-secondary">
-          Build a stock portfolio, write the rules it follows, and see exactly when it drifts.
-          Simulated end to end.
+          Build a stock portfolio, write the rules it follows, and publish strategies on Base
+          Mainnet.
         </p>
 
         <div className="mt-8 space-y-3">
@@ -46,7 +46,7 @@ export function SignInScreen() {
         </div>
 
         <p className="mt-5 text-center text-[10.5px] leading-relaxed text-ink-faint">
-          Simulated portfolios. Testnet only. No funds move.
+          Base Mainnet. Self-custodial wallet. No funds move when signing in.
         </p>
       </section>
     </main>

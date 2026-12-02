@@ -27,7 +27,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 const description =
-  'Build a stock portfolio, write the rules it follows, and see exactly when it drifts. Simulated portfolios; strategies published onchain.';
+  'Build a stock portfolio, write the rules it follows, and publish strategies on Base Mainnet.';
 
 export const metadata: Metadata = {
   metadataBase: siteUrl(),

@@ -1,16 +1,13 @@
 import {
-  createPublicClient,
-  http,
   parseEventLogs,
   type Address,
   type Hex,
 } from 'viem';
 
-import { REGISTRY_CHAIN, strategyRegistryAddress } from '@/lib/orvyn/registry';
+import { strategyRegistryAddress } from '@/lib/orvyn/registry';
 import { STRATEGY_REGISTRY_ABI } from '@/lib/orvyn/strategy-registry';
+import { mainnetReadClient } from '@/server/base/rpc';
 import { database, databaseConfigured } from './db-core';
-
-const DEFAULT_RPC = 'https://sepolia.base.org';
 
 export type StrategyRecord = {
   id: bigint;
@@ -30,10 +27,7 @@ export type IngestResult = {
 };
 
 function rpcClient() {
-  return createPublicClient({
-    chain: REGISTRY_CHAIN,
-    transport: http(process.env.BASE_SEPOLIA_RPC_URL ?? DEFAULT_RPC, { timeout: 8_000 }),
-  });
+  return mainnetReadClient();
 }
 
 /**

@@ -4,15 +4,14 @@ import { NextResponse } from 'next/server';
 import { isHex } from 'viem';
 
 import { databaseConfigured } from '@/server/launch/db';
-import { ingestLaunchTransaction } from '@/server/launch/ingest-launch';
 import { ingestTransaction } from '@/server/launch/ingest';
-import { testnetFeaturesEnabled } from '@/lib/product-mode';
 
 export const dynamic = 'force-dynamic';
 
 /**
  * The browser sends a transaction hash after a publish. The server re-reads the
- * receipt, decodes it and writes the rows; the browser's word is never trusted.
+ * receipt from Base Mainnet, decodes it and writes the rows; the browser's word
+ * is never trusted.
  */
 export async function POST(request: Request) {
   if (!databaseConfigured()) {
@@ -36,33 +35,14 @@ export async function POST(request: Request) {
   }
 
   try {
-    type IngestResult = { ok: boolean; written: number; reason?: string };
-    const jobs: Array<Promise<IngestResult>> = [ingestTransaction(txHash as `0x${string}`)];
-    if (testnetFeaturesEnabled()) {
-      jobs.push(ingestLaunchTransaction(txHash as `0x${string}`));
-    }
-    const settled = await Promise.allSettled(jobs);
-
-    const results = settled
-      .filter((item): item is PromiseFulfilledResult<IngestResult> => item.status === 'fulfilled')
-      .map((item) => item.value);
-
-    if (results.length === 0) {
-      return NextResponse.json(
-        { ok: false, error: 'The indexer could not read the transaction.' },
-        { status: 502 },
-      );
-    }
-
-    const written = results.reduce((sum, result) => sum + result.written, 0);
-    const ok = results.some((result) => result.ok);
+    const result = await ingestTransaction(txHash as `0x${string}`);
     return NextResponse.json(
       {
-        ok,
-        written,
-        error: ok ? null : (results.find((result) => !result.ok)?.reason ?? 'The transaction could not be indexed.'),
+        ok: result.ok,
+        written: result.written,
+        error: result.ok ? null : (result.reason ?? 'The transaction could not be indexed.'),
       },
-      { status: ok ? 200 : 400, headers: { 'Cache-Control': 'no-store' } },
+      { status: result.ok ? 200 : 400, headers: { 'Cache-Control': 'no-store' } },
     );
   } catch {
     return NextResponse.json(

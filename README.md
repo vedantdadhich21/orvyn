@@ -8,20 +8,24 @@ Most portfolios are a list of stocks and a lot of instinct. ORVYN adds the part 
 missing: the rules. Pick what you own, set the limits, and see exactly when the portfolio
 drifts off plan.
 
-> **Simulated. Testnet only.** Chapter 1 uses demo reference prices and simulated holdings.
-> No money moves, no brokerage is connected, and nothing here is investment advice.
+> **Base Mainnet (chain 8453).** Non-custodial portfolio builder, Base Mainnet wallet &
+> tokenized stock reader, and immutable onchain strategy registry. Nothing here is
+> investment advice.
 
 ## Status
 
-Chapter 1 is complete. The builder covers the whole path: pick the stocks, set the
-allocation, write the limits, read the drift dashboard, price the rebalance, approve it, and
-publish the strategy to a testnet registry. A sentence can fill the limits through the same
-validation a model's answer would face. The home gallery reads published strategies back
-from the chain and copies one into a local draft.
+ORVYN runs completely on **Base Mainnet (`8453`)**:
+- Build a portfolio, set allocation targets and limits, inspect drift using live Coinbase
+  tokenized stock NAV reference prices, price rebalances, and publish strategies to the
+  ownerless `StrategyRegistry` on Base Mainnet.
+- Read any Base Mainnet wallet's verified token balances (`ETH`, `WETH`, `USDC`, `cbBTC`,
+  `AERO`, `VIRTUAL`) and Coinbase tokenized stock holdings at `/mainnet`.
+- Copy any published strategy from the home gallery into an editable local draft with no
+  wallet required.
 
-Everything is simulated. Drafts and approvals live in the browser; no account, brokerage,
-custody or real money is involved. The registry contract is included and ownerless; set
-`NEXT_PUBLIC_STRATEGY_REGISTRY` to a deployment to turn publishing on.
+Drafts and approvals live in the browser; no brokerage or custody is involved. Set
+`NEXT_PUBLIC_STRATEGY_REGISTRY` to your deployed Base Mainnet registry address to turn
+onchain publishing on.
 
 ## Stack
 
@@ -54,39 +58,45 @@ bun test          # domain tests
 
 ## The strategy registry
 
-`apps/web/contracts/StrategyRegistry.sol` is a small, ownerless contract on Base Sepolia.
-`publish(name, payload)` stores a readable line: the strategy name, its limits and its
-target weights. Holdings, units, prices and addresses never go onchain.
+`apps/web/contracts/StrategyRegistry.sol` is a small, ownerless contract for **Base Mainnet
+(`8453`)**. `publish(name, payload)` stores a readable line: the strategy name, its limits
+and its target weights. Holdings, units, prices and addresses never go onchain.
 
-The current Base Sepolia deployment is
-[`0xa434adf3a61c52c734bf39e7ab30086e32737293`](https://sepolia.basescan.org/address/0xa434adf3a61c52c734bf39e7ab30086e32737293).
+The live Base Mainnet deployment is
+[`0x5c85d471d6e76644bd6e490f595dcace3ae77d55`](https://basescan.org/address/0x5c85d471d6e76644bd6e490f595dcace3ae77d55).
 The app reads this deployment by default; set `NEXT_PUBLIC_STRATEGY_REGISTRY` only to
 override it after a new deployment.
 
-Deploy it with a funded test wallet:
+Deploy it to Base Mainnet with a funded deployer wallet:
 
 ```bash
 cd apps/web
+# Dry run first (validates balance and gas estimate without sending)
+DEPLOYER_PRIVATE_KEY=0x... bun run contracts:deploy -- --dry-run
+
+# Live deployment to Base Mainnet
 DEPLOYER_PRIVATE_KEY=0x... bun run contracts:deploy
 ```
 
-The script checks the balance, prices the deployment, waits for the receipt, writes
-`apps/web/deployments/base-sepolia.json`, and prints the value for
-`NEXT_PUBLIC_STRATEGY_REGISTRY`. Set that variable locally and on the host, then redeploy;
-`/publish/<draft>` turns on. Without it the screen still shows the exact payload and says
-why it cannot sign.
+The script verifies the RPC chain ID (`8453`), checks the balance, prices the deployment,
+waits for the receipt, writes `apps/web/deployments/base-mainnet.json`, and prints the value
+for `NEXT_PUBLIC_STRATEGY_REGISTRY`. Set that variable locally and on the host, then
+redeploy; `/publish/<draft>` turns on. Without it the screen still shows the exact payload
+and explains why publishing is disabled.
 
 The compiled ABI and bytecode are committed in `src/lib/orvyn/strategy-registry.ts`.
 Regenerate them after a contract change with `bun run contracts:build`. The contract has no
 owner, no upgrade path and no function that moves funds.
 
-To verify the source on BaseScan, open the contract, choose **Verify and Publish**, select
-Solidity single file, compiler `0.8.24`, optimizer `200` and EVM version `cancun`.
+To verify the source on [BaseScan](https://basescan.org), open the contract, choose
+**Verify and Publish**, select Solidity single file, compiler `0.8.24`, optimizer `200` and
+EVM version `cancun`.
 
 The gallery at the bottom of the home page reads `count()` and `get()` through
 `/api/registry`, parses each published line back into limits and targets, and can copy one
-into an editable local draft. Copying needs no wallet. `BASE_SEPOLIA_RPC_URL` selects the
-read endpoint and defaults to the public Base Sepolia RPC.
+into an editable local draft. Copying needs no wallet. `BASE_MAINNET_RPC_URL` (and optional
+`BASE_MAINNET_RPC_FALLBACKS`) selects the read endpoints and defaults to the Base Mainnet
+resilient RPC pool.
 
 ### Trust pages
 

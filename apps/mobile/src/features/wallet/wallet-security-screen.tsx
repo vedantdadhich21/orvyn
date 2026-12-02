@@ -147,7 +147,7 @@ export function WalletSecurityScreen() {
                 {supportedChains.map((chain) => {
                   const isCurrent = chain.id === activeChainId;
                   const isSwitching = chain.id === switchingChainId;
-                  const pillLabel = chain.name.includes('RobinHood') ? 'Robinhood' : chain.name;
+                  const pillLabel = chain.name;
                   return (
                     <Pressable
                       key={chain.id}

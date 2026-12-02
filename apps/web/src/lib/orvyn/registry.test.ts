@@ -25,8 +25,8 @@ describe('the registry address', () => {
     expect(parseRegistryAddress('not an address')).toBeNull();
   });
 
-  test('the chain is Base Sepolia in this chapter', () => {
-    expect(REGISTRY_CHAIN_ID).toBe(84532);
+  test('the chain is Base Mainnet', () => {
+    expect(REGISTRY_CHAIN_ID).toBe(8453);
   });
 });
 
@@ -34,7 +34,7 @@ describe('BaseScan links', () => {
   test('an address and a transaction point at the explorer', () => {
     const address = '0x4200000000000000000000000000000000000042';
     const hash = `0x${'ab'.repeat(32)}`;
-    expect(explorerAddressUrl(address)).toBe(`https://sepolia.basescan.org/address/${address}`);
-    expect(explorerTxUrl(hash)).toBe(`https://sepolia.basescan.org/tx/${hash}`);
+    expect(explorerAddressUrl(address)).toBe(`https://basescan.org/address/${address}`);
+    expect(explorerTxUrl(hash)).toBe(`https://basescan.org/tx/${hash}`);
   });
 });

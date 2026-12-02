@@ -75,7 +75,7 @@ export async function connectLiveSigner(
           url: deployment.explorerUrl,
         },
       },
-      testnet: true,
+      testnet: deployment.chainId !== 8453 && deployment.chainId !== 1,
     }),
     transport: custom(provider),
   });

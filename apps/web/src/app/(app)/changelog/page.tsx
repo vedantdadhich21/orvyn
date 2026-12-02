@@ -11,6 +11,22 @@ export const metadata: Metadata = {
 
 const RELEASES = [
   {
+    version: 'v0.2.0',
+    title: 'Live on Base Mainnet',
+    href: 'https://basescan.org/address/0x5c85d471d6e76644bd6e490f595dcace3ae77d55',
+    groups: [
+      {
+        label: 'Base Mainnet (chain 8453)',
+        items: [
+          'Deployed StrategyRegistry on Base Mainnet at 0x5c85d471d6e76644bd6e490f595dcace3ae77d55.',
+          'Switched Privy, Wagmi, strategy publishing, gallery, proof, and indexer reads strictly to Base Mainnet.',
+          'Enabled the Base Mainnet portfolio reader (/mainnet) and wired /api/prices to live Coinbase tokenized stock NAV prices.',
+          'Removed all testnet mock markets and legacy Sepolia routes.',
+        ],
+      },
+    ],
+  },
+  {
     version: 'v0.1.2',
     title: 'Registry live on Base Sepolia',
     href: 'https://github.com/vedantdadhich21/orvyn/releases/tag/v0.1.2',

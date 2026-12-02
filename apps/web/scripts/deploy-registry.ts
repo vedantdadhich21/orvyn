@@ -1,17 +1,14 @@
 /**
- * Deploy StrategyRegistry to Base Sepolia and record where it landed.
+ * Deploy StrategyRegistry to Base Mainnet and record where it landed.
  *
  * Run from apps/web:
  *
+ *   DEPLOYER_PRIVATE_KEY=0x... bun run contracts:deploy -- --dry-run
  *   DEPLOYER_PRIVATE_KEY=0x... bun run contracts:deploy
- *   DEPLOYER_PRIVATE_KEY=0x... bun run contracts:deploy --dry-run
  *
  * The key is read from the environment, used to sign one deployment, and
  * never printed. `--dry-run` validates the key, reads the balance and prices
  * the deployment without sending anything.
- *
- * Base Sepolia ETH is test money. The script refuses to run against any other
- * chain, because a Chapter 1 registry is meant to be inspectable, not paid for.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -27,15 +24,15 @@ import {
   type Address,
 } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
-import { baseSepolia } from 'viem/chains';
+import { base } from 'viem/chains';
 
 import { STRATEGY_REGISTRY_ABI, STRATEGY_REGISTRY_BYTECODE } from '../src/lib/orvyn/strategy-registry';
 
-const RPC_URL = process.env.BASE_SEPOLIA_RPC_URL ?? 'https://sepolia.base.org';
-const EXPLORER = baseSepolia.blockExplorers.default.url;
+const RPC_URL = process.env.BASE_MAINNET_RPC_URL ?? process.env.BASE_RPC_URL ?? 'https://mainnet.base.org';
+const EXPLORER = base.blockExplorers.default.url;
 const DRY_RUN = process.argv.includes('--dry-run');
 const here = dirname(fileURLToPath(import.meta.url));
-const recordPath = join(here, '..', 'deployments', 'base-sepolia.json');
+const recordPath = join(here, '..', 'deployments', 'base-mainnet.json');
 
 function fail(message: string): never {
   console.error(`\n${message}\n`);
@@ -49,11 +46,9 @@ function readKey(): `0x${string}` {
       [
         'DEPLOYER_PRIVATE_KEY is not set.',
         '',
-        'Use a dedicated test wallet, never a wallet that holds real funds:',
+        'Use a dedicated deployer wallet funded with a small amount of Base ETH for gas:',
+        '  DEPLOYER_PRIVATE_KEY=0x... bun run contracts:deploy -- --dry-run',
         '  DEPLOYER_PRIVATE_KEY=0x... bun run contracts:deploy',
-        '',
-        'Fund it with Base Sepolia ETH first:',
-        '  https://portal.cdp.coinbase.com/products/faucet',
       ].join('\n'),
     );
   }
@@ -68,11 +63,16 @@ function readKey(): `0x${string}` {
 async function main() {
   const key = readKey();
   const account = privateKeyToAccount(key);
-  const publicClient = createPublicClient({ chain: baseSepolia, transport: http(RPC_URL) });
-  const walletClient = createWalletClient({ account, chain: baseSepolia, transport: http(RPC_URL) });
+  const publicClient = createPublicClient({ chain: base, transport: http(RPC_URL) });
+  const walletClient = createWalletClient({ account, chain: base, transport: http(RPC_URL) });
+
+  const chainId = await publicClient.getChainId();
+  if (chainId !== base.id) {
+    fail(`RPC returned chain ID ${chainId}, expected Base Mainnet (${base.id}). Nothing was sent.`);
+  }
 
   console.log(`Deployer  ${account.address}`);
-  console.log(`Network   ${baseSepolia.name} (${baseSepolia.id})`);
+  console.log(`Network   ${base.name} (${base.id})`);
   console.log(`RPC       ${RPC_URL}`);
   console.log(`Compiler  solc 0.8.24, optimizer 200 runs, cancun`);
 
@@ -82,11 +82,9 @@ async function main() {
   if (balance === BigInt(0)) {
     fail(
       [
-        'This wallet has no Base Sepolia ETH, so it cannot pay for gas.',
+        'This wallet has no Base Mainnet ETH, so it cannot pay for gas.',
         '',
-        `Fund ${account.address} from a faucet:`,
-        '  https://portal.cdp.coinbase.com/products/faucet',
-        '  https://docs.base.org/base-chain/network-information',
+        `Fund ${account.address} with ETH on Base Mainnet (chain ${base.id}) first.`,
         '',
         'Nothing was sent.',
       ].join('\n'),
@@ -108,7 +106,7 @@ async function main() {
         `Balance   ${formatEther(balance)} ETH`,
         `Estimate  ${formatEther(estimated)} ETH`,
         '',
-        'Fund the wallet from a faucet and run this again. Nothing was sent.',
+        'Fund the wallet on Base Mainnet and run this again. Nothing was sent.',
       ].join('\n'),
     );
   }
@@ -122,7 +120,7 @@ async function main() {
     abi: STRATEGY_REGISTRY_ABI,
     bytecode: STRATEGY_REGISTRY_BYTECODE,
     account,
-    chain: baseSepolia,
+    chain: base,
   });
   console.log(`\nSent      ${hash}`);
   console.log(`Waiting   ${EXPLORER}/tx/${hash}`);
@@ -143,8 +141,8 @@ async function main() {
   });
 
   const record = {
-    chainId: baseSepolia.id,
-    chain: baseSepolia.name,
+    chainId: base.id,
+    chain: base.name,
     explorer: EXPLORER,
     address,
     transactionHash: hash,
@@ -158,7 +156,7 @@ async function main() {
   mkdirSync(dirname(recordPath), { recursive: true });
   writeFileSync(recordPath, `${JSON.stringify(record, null, 2)}\n`);
 
-  console.log('\nRegistry deployed.');
+  console.log('\nRegistry deployed to Base Mainnet.');
   console.log(`  address   ${address}`);
   console.log(`  count     ${count.toString()}`);
   console.log(`  explorer  ${EXPLORER}/address/${address}`);

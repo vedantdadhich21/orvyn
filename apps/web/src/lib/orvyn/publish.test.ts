@@ -30,9 +30,9 @@ function strategyLog(id: bigint, address = REGISTRY): Log {
 }
 
 describe('may this draft be published', () => {
-  const ready = { configured: true, complete: true, hasWallet: true, chainId: 84532 };
+  const ready = { configured: true, complete: true, hasWallet: true, chainId: 8453 };
 
-  test('a configured registry, a complete draft, a wallet on Base Sepolia', () => {
+  test('a configured registry, a complete draft, a wallet on Base Mainnet', () => {
     expect(publishBlocker(ready)).toBe('ready');
   });
 
@@ -84,13 +84,13 @@ describe('turning a wallet failure into a sentence', () => {
       publishErrorMessage({
         shortMessage: 'Insufficient funds for gas * price + value',
       }),
-    ).toContain('Base Sepolia ETH');
+    ).toContain('Base ETH');
   });
 
   test('a wallet on the wrong chain is told to switch', () => {
     expect(
       publishErrorMessage({ shortMessage: 'Chain 1 does not match the target chain.' }),
-    ).toContain('Base Sepolia');
+    ).toContain('Base Mainnet');
   });
 
   test('an unknown failure is still readable and bounded', () => {

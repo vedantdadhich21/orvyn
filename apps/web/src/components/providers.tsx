@@ -3,7 +3,6 @@
 import { PrivyProvider, usePrivy } from '@privy-io/react-auth';
 
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { BrokerageHoldingsProvider } from '@/features/connections/hooks/use-brokerage-holdings';
 import { defaultChain, supportedChains } from '@/lib/chains';
 import { privyAppId, privyClientId } from '@/lib/privy';
 import { SessionProvider, useSession } from '@/lib/session';
@@ -58,13 +57,10 @@ function PrivyGate({ children }: { children: React.ReactNode }) {
   if (!privyAppId) {
     return (
       <QueryClientProvider client={queryClient}>
-        <StandardWagmiProvider config={wagmiConfig}>
-          <BrokerageHoldingsProvider>{children}</BrokerageHoldingsProvider>
-        </StandardWagmiProvider>
+        <StandardWagmiProvider config={wagmiConfig}>{children}</StandardWagmiProvider>
       </QueryClientProvider>
-    )
-
-  };
+    );
+  }
 
   return (
     <PrivyProvider
@@ -86,7 +82,7 @@ function PrivyGate({ children }: { children: React.ReactNode }) {
       <QueryClientProvider client={queryClient}>
         <WagmiProvider config={wagmiConfig}>
           <PrivySessionSync />
-          <BrokerageHoldingsProvider>{children}</BrokerageHoldingsProvider>
+          {children}
         </WagmiProvider>
       </QueryClientProvider>
     </PrivyProvider>

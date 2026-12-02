@@ -106,7 +106,8 @@ export default function HowItWorksPage() {
       </div>
 
       <SandboxNote className="max-w-[58ch]">
-        Simulated, testnet only. No real value and nothing here is investment advice.
+        Base Mainnet. Non-custodial strategy registry and portfolio reader; nothing here is
+        investment advice.
       </SandboxNote>
     </div>
   );
