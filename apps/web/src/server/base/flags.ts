@@ -6,16 +6,16 @@ import 'server-only';
  * explicit owner approval flag, and remain unavailable in this phase.
  */
 export function mainnetReadsEnabled(): boolean {
-  return process.env.MAINNET_READS_ENABLED === 'true';
+  return process.env.MAINNET_READS_ENABLED?.trim().toLowerCase() === 'true';
 }
 
 export function mainnetWritesEnabled(): boolean {
   return (
-    process.env.MAINNET_WRITES_ENABLED === 'true' &&
-    process.env.MAINNET_WRITES_APPROVED === 'true'
+    process.env.MAINNET_WRITES_ENABLED?.trim().toLowerCase() === 'true' &&
+    process.env.MAINNET_WRITES_APPROVED?.trim().toLowerCase() === 'true'
   );
 }
 
 export function builderProofEnabled(): boolean {
-  return process.env.BUILDER_PROOF_ENABLED === 'true';
+  return process.env.BUILDER_PROOF_ENABLED?.trim().toLowerCase() === 'true';
 }
