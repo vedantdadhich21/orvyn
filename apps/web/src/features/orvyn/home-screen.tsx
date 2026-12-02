@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 
 import { DitherField } from '@/components/dither-field';
 import { Chip, Display, Num, Panel, SectionLabel } from '@/components/primitives';
+import { testnetFeaturesEnabled } from '@/lib/product-mode';
 import { RegistryGallery } from './registry-gallery';
 
 /**
@@ -10,6 +11,7 @@ import { RegistryGallery } from './registry-gallery';
  * strategies appear here once the registry is live.
  */
 export function HomeScreen() {
+  const testnet = testnetFeaturesEnabled();
   return (
     <div className="space-y-12">
       <header className="relative">
@@ -18,7 +20,7 @@ export function HomeScreen() {
           <div className="absolute inset-0 bg-gradient-to-b from-transparent via-bg/85 to-bg" />
         </div>
 
-        <Chip tone="neutral">Simulated · Base Sepolia</Chip>
+        <Chip tone="neutral">{testnet ? 'Simulated · Base Sepolia' : 'Base Mainnet · Read only'}</Chip>
 
         <Display as="h1" className="mt-5 text-4xl sm:text-5xl">
           Portfolios, programmed.
@@ -38,12 +40,14 @@ export function HomeScreen() {
             <ArrowRight className="size-4" aria-hidden />
           </Link>
           <span className="text-[11.5px] leading-relaxed text-ink-faint">
-            No account. No money. Everything is simulated.
+            {testnet
+              ? 'No account. No money. Everything is simulated.'
+              : 'No wallet needed. Reads require no transaction.'}
           </span>
           <Link
-            href="/launch"
+            href={testnet ? '/launch' : '/mainnet'}
             className="inline-flex items-center gap-1.5 rounded-lg border border-stroke-raised px-3.5 py-2 text-[11.5px] font-semibold text-ink-secondary transition-colors hover:border-brand/40 hover:text-ink-primary">
-            Trade the testnet market
+            {testnet ? 'Trade the testnet market' : 'Read a Base wallet'}
             <ArrowRight className="size-3" aria-hidden />
           </Link>
         </div>

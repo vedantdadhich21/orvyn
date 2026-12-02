@@ -20,10 +20,16 @@ type Destination = {
   icon: LucideIcon;
 };
 
-const DESTINATIONS: Destination[] = [
+const TESTNET_DESTINATIONS: Destination[] = [
   { href: '/', label: 'Home', icon: House },
   { href: '/launch', label: 'Market', icon: Coins },
   { href: '/launch/portfolio', label: 'Portfolio', icon: Briefcase },
+  { href: '/create', label: 'Create', icon: Plus },
+];
+
+const MAINNET_DESTINATIONS: Destination[] = [
+  { href: '/', label: 'Home', icon: House },
+  { href: '/mainnet', label: 'Portfolio', icon: Briefcase },
   { href: '/create', label: 'Create', icon: Plus },
 ];
 
@@ -54,6 +60,7 @@ export function NavRail({
   mainnet?: boolean;
 }) {
   const pathname = usePathname();
+  const destinations = mainnet ? MAINNET_DESTINATIONS : TESTNET_DESTINATIONS;
 
   return (
     <nav aria-label="Primary" className="flex h-full flex-col gap-1 p-3">
@@ -65,7 +72,7 @@ export function NavRail({
         <span className="text-[13px] font-semibold tracking-[0.16em]">ORVYN</span>
       </Link>
 
-      {DESTINATIONS.map(({ href, label, icon: Icon }) => {
+      {destinations.map(({ href, label, icon: Icon }) => {
         const active = isActive(pathname, href);
         return (
           <Link

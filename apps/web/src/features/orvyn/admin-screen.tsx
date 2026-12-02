@@ -7,6 +7,7 @@ import { useConnection, useSignMessage } from 'wagmi';
 
 import { Chip, Display, Num, Panel, SectionLabel } from '@/components/primitives';
 import { isPrivyConfigured } from '@/lib/privy';
+import { testnetFeaturesEnabled } from '@/lib/product-mode';
 import { explorerAddressUrl, explorerTxUrl } from '@/lib/orvyn/registry';
 
 type AdminEvent = {
@@ -54,6 +55,7 @@ function kindLabel(kind: string): string {
 }
 
 export function AdminScreen() {
+  const testnet = testnetFeaturesEnabled();
   const { address } = useConnection();
   const { mutateAsync: signMessage, isPending } = useSignMessage();
   const [stats, setStats] = useState<AdminStats | null>(null);
@@ -249,7 +251,7 @@ export function AdminScreen() {
               </Panel>
             </div>
 
-            {stats.launch ? (
+            {testnet && stats.launch ? (
               <Panel className="p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <SectionLabel as="h2">Launch market</SectionLabel>

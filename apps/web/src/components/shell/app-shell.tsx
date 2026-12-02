@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { usePathname } from 'next/navigation';
 import { Menu } from 'lucide-react';
+
+import { testnetFeaturesEnabled } from '@/lib/product-mode';
 
 import { NavRail } from '@/components/shell/nav-rail';
 import { AuthLink } from '@/components/shell/auth-link';
@@ -26,8 +27,7 @@ export function AppShell({
   context?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const pathname = usePathname();
-  const mainnet = pathname === '/mainnet';
+  const mainnet = !testnetFeaturesEnabled();
 
   /**
    * The sheet belongs to the narrow layout. If a menu was open while the

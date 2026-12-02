@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ArrowRight, ExternalLink } from 'lucide-react';
 
 import { Chip, Display, Num, Panel, SandboxNote, SectionLabel } from '@/components/primitives';
+import { testnetFeaturesEnabled } from '@/lib/product-mode';
 import { explorerAddressUrl, strategyRegistryAddress } from '@/lib/orvyn/registry';
 import { readRegistryCount, readStrategies } from '@/lib/orvyn/registry-read';
 import { readLaunchMarketProof, readLaunchProof } from '@/server/launch/proof';
@@ -17,6 +18,7 @@ export const metadata: Metadata = {
 
 export default async function ProofPage() {
   const configured = Boolean(strategyRegistryAddress);
+  const testnet = testnetFeaturesEnabled();
 
   let count = 0;
   let entries = [] as Awaited<ReturnType<typeof readStrategies>>;
@@ -26,12 +28,16 @@ export default async function ProofPage() {
 
   if (strategyRegistryAddress) {
     try {
-      [count, entries, launchProof, launchMarket] = await Promise.all([
+      [count, entries] = await Promise.all([
         readRegistryCount({ address: strategyRegistryAddress }),
         readStrategies({ address: strategyRegistryAddress, limit: 50 }),
-        readLaunchProof(),
-        readLaunchMarketProof(),
       ]);
+      if (testnet) {
+        [launchProof, launchMarket] = await Promise.all([
+          readLaunchProof(),
+          readLaunchMarketProof(),
+        ]);
+      }
     } catch {
       failed = true;
     }
@@ -45,7 +51,9 @@ export default async function ProofPage() {
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <Chip tone="neutral">Proof</Chip>
-          {configured && !failed ? <Chip tone="positive">Live on testnet</Chip> : null}
+          {configured && !failed ? (
+            <Chip tone="positive">{testnet ? 'Live on testnet' : 'Chapter 1 registry'}</Chip>
+          ) : null}
         </div>
         <Display as="h1" className="mt-4 text-3xl sm:text-4xl">
           What is actually onchain
