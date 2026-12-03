@@ -29,6 +29,13 @@ export function SiteFooter() {
           Changelog
         </Link>
         <a
+          href="https://github.com/vedantdadhich21/orvyn/blob/main/BOUNTY.md"
+          target="_blank"
+          rel="noreferrer"
+          className="text-[10.5px] font-medium text-ink-tertiary transition-colors hover:text-ink-secondary">
+          Bounty
+        </a>
+        <a
           href="https://github.com/vedantdadhich21/orvyn"
           target="_blank"
           rel="noreferrer"

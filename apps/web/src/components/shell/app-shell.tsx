@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { Menu } from 'lucide-react';
 
 import { NavRail } from '@/components/shell/nav-rail';
@@ -25,6 +26,11 @@ export function AppShell({
   context?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  const simulated = ['/create', '/allocate', '/rules', '/portfolio', '/simulate', '/publish'].some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`),
+  );
+  const publishing = pathname.startsWith('/publish');
 
   /**
    * The sheet belongs to the narrow layout. If a menu was open while the
@@ -86,6 +92,17 @@ export function AppShell({
               <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.022)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.022)_1px,transparent_1px)] bg-[size:34px_34px] opacity-60 [mask-image:radial-gradient(ellipse_at_top,black_18%,transparent_76%)]" />
             </div>
             <div className="mx-auto w-full max-w-[860px] px-5 py-8 sm:px-8 min-[960px]:py-12">
+              {simulated ? (
+                <div className="mb-5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-lg border border-amber/25 bg-amber/[0.06] px-3 py-2 text-[11px] leading-relaxed text-ink-secondary">
+                  <span className="rounded-pill bg-amber/15 px-2 py-0.5 text-[9.5px] font-bold tracking-[0.14em] text-amber-bright">
+                    SIMULATED
+                  </span>
+                  <span>
+                    Simulated holdings and reference prices. No orders.
+                    {publishing ? ' Publishing writes to Base Mainnet and costs real gas.' : ''}
+                  </span>
+                </div>
+              ) : null}
               {children}
               <SiteFooter />
             </div>
